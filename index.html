@@ -115,7 +115,7 @@ html.has-cur,html.has-cur *{cursor:none!important}
 @keyframes wave{0%,100%{transform:translateY(0)}50%{transform:translateY(-7%)}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 .cue{position:fixed;z-index:60;right:max(var(--gut),env(safe-area-inset-right,0px));bottom:max(18px,calc(env(safe-area-inset-bottom,0px) + 18px));width:52px;height:52px;display:grid;place-items:center;background:none;border:0;cursor:pointer;font:400 26px/1 var(--mono);color:rgba(236,231,222,.9);animation:fade 1.2s ease 1.2s both;transition:color .4s}
-.cue span{display:block;animation:bob 1.6s ease-in-out infinite;transition:opacity .45s var(--ease)}
+.cue span{display:block;line-height:1;transform:translateY(-1.5px);transition:opacity .45s var(--ease)}
 .cue.off{pointer-events:none}.cue.off span{opacity:0}
 .cue.dk{color:#121212}
 .cue:hover{color:#fff}.cue.dk:hover{color:#3d576d}
@@ -271,7 +271,9 @@ html.has-cur,html.has-cur *{cursor:none!important}
 .plus{position:fixed;z-index:60;left:max(var(--gut),env(safe-area-inset-left,0px));bottom:max(18px,calc(env(safe-area-inset-bottom,0px) + 18px));display:flex;align-items:center;gap:10px;height:44px;padding:0 16px 0 12px;border-radius:99px;border:1px solid rgba(255,255,255,.16);background:rgba(20,20,22,.62);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:var(--fg);font:400 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;cursor:pointer;opacity:0;transform:translateY(12px) scale(.96);pointer-events:none;transition:opacity .45s var(--ease),transform .55s var(--ease),background .3s}
 .plus.show{opacity:1;transform:none;pointer-events:auto}
 .plus:hover{background:rgba(40,40,44,.8)}
-.plus b{font-weight:300;font-size:22px;line-height:1;display:block;transition:transform .5s var(--ease)}
+.plus b{position:relative;display:block;width:14px;height:14px;font-size:0;flex:none;transition:transform .5s var(--ease)}
+.plus b::before,.plus b::after{content:"";position:absolute;left:0;top:50%;width:100%;height:1.5px;margin-top:-.75px;background:currentColor;border-radius:1px}
+.plus b::after{transform:rotate(90deg)}
 .plus:hover b{transform:rotate(90deg)}
 @media(max-width:520px){.plus span{display:none}.plus{padding:0;width:44px;justify-content:center}}
 #idx{position:fixed;inset:0;z-index:75;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;opacity:0;visibility:hidden;transform:translateY(18px);transition:opacity .45s var(--ease),transform .55s var(--ease),visibility 0s .55s}
