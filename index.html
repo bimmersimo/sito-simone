@@ -337,10 +337,11 @@ html.has-cur,html.has-cur *{cursor:none!important}
 .paged .pg[data-pg="contatti"].act{display:flex;flex-direction:column;justify-content:flex-end}
 .paged .pg[data-pg="contatti"] .contact{width:100%;border-top:0;padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
 
+.tile.live video{opacity:1}
 /* telefono: striscia foto sfogliabile con frecce */
 .sm .strip{height:auto;margin-top:0;padding:22px 0 150px}
 .sm .stick{position:relative;height:auto;display:block;overflow:visible}
-.sm .track{position:relative;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 7vw;gap:5vw;align-items:flex-start;will-change:auto}
+.sm .track{position:relative;overflow-x:auto;overflow-y:hidden;touch-action:pan-x pan-y;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;padding:0 7vw;gap:5vw;align-items:flex-start;will-change:auto}
 .sm .track::-webkit-scrollbar{display:none}
 .sm .sph{width:86vw;transform:none;opacity:1;scroll-snap-align:center}
 .sm .sph .fr{height:auto;aspect-ratio:var(--ar);max-height:68vh}
@@ -502,7 +503,7 @@ const bg=(thumb,h)=>thumb?`url(${thumb}) center/cover, ${grad(h)}`:grad(h);
  {const seen=new Set();for(let k=slides.length-1;k>=0;k--){const key=slides[k].src||('g'+k);if(seen.has(key))slides.splice(k,1);else seen.add(key)}}
  const advance=()=>{if(slides.length<2)return;if(visible)show((cur+1)%slides.length);else timer=setTimeout(advance,1000)};
  slides.forEach(s=>{const el=document.createElement('div');el.className='slide';
-  if(s.src){const ph0=document.createElement('div');ph0.className='ph';ph0.style.background=grad(28);el.appendChild(ph0);const v=document.createElement('video');v.style.opacity=0;v.addEventListener('playing',()=>{v.style.opacity=1});v.addEventListener('ended',()=>{if(slides[cur]===s)advance()});v.src=s.src;v.muted=true;v.loop=slides.length<2;v.playsInline=true;v.preload='auto';el.appendChild(v);s.vid=v}
+  if(s.src){const ph0=document.createElement('div');ph0.className='ph';ph0.style.background=grad(28);el.appendChild(ph0);const v=document.createElement('video');v.style.opacity=0;v.addEventListener('playing',()=>{v.style.opacity=1});v.addEventListener('ended',()=>{if(slides[cur]===s)advance()});v.setAttribute('muted','');v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.src=s.src;v.muted=true;v.loop=slides.length<2;v.playsInline=true;v.preload='auto';el.appendChild(v);s.vid=v}
   else{const ph=document.createElement('div');ph.className='ph';ph.style.background=bg(s.g.thumb,s.g.hue);el.appendChild(ph)}
   if(s.vid&&s.g){const ph1=el.querySelector('.ph');ph1.style.background=bg(s.g.thumb,s.g.hue);s.off=0}
   box.appendChild(el);s.el=el});
@@ -513,6 +514,7 @@ const bg=(thumb,h)=>thumb?`url(${thumb}) center/cover, ${grad(h)}`:grad(h);
   
   clearTimeout(timer);if(slides.length>1)timer=setTimeout(advance,s.vid?20000:s.d)}
  show(0);
+ ['touchstart','pointerdown','scroll'].forEach(ev=>addEventListener(ev,()=>{const s=slides[cur];if(s&&s.vid&&s.vid.paused&&visible)s.vid.play().catch(()=>{})},{passive:true,once:ev!=='scroll'}));
  new IntersectionObserver(es=>es.forEach(e=>{visible=e.isIntersecting;const s=slides[cur];if(s&&s.vid)visible?s.vid.play().catch(()=>{}):s.vid.pause()})).observe($('#hero'));
 })();
 
@@ -536,10 +538,17 @@ function mkTile(p,i){
  {const om=a.querySelector('.ov-m');if(p.c)om.textContent=p.c;else om.remove()}
  let v=null;
  if(p.video||p.file){v=document.createElement('video');v.src=p.video||p.file;v.muted=true;v.loop=true;v.playsInline=true;v.preload='metadata';a.insertBefore(v,a.querySelector('.pi'));
-  a.addEventListener('mouseenter',()=>v.play().catch(()=>{}));a.addEventListener('mouseleave',()=>v.pause())}
+  v.setAttribute('muted','');v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');
+  a.addEventListener('mouseenter',()=>v.play().catch(()=>{}));a.addEventListener('mouseleave',()=>v.pause());a._v=v}
  a.tabIndex=0;a.setAttribute('role','link');a.setAttribute('aria-label',p.t);
  a.onclick=()=>{location.hash=p.id};a.onkeydown=e=>{if(e.key==='Enter')location.hash=p.id};
- io.observe(a);return a}
+ io.observe(a);if(lio&&v&&p.video)lio.observe(a);return a}
+/* telefono: niente hover, quindi i video dei riquadri partono da soli quando sono in vista (max 3 insieme) */
+const TOUCH=matchMedia('(hover:none)').matches;const liveSet=new Set();
+const lio=TOUCH?new IntersectionObserver(es=>{es.forEach(e=>{const a=e.target,v=a._v;if(!v)return;
+  if(e.isIntersecting&&e.intersectionRatio>=.5){liveSet.add(a)}else{liveSet.delete(a);a.classList.remove('live');v.pause()}});
+ [...liveSet].slice(-3).forEach(a=>{a.classList.add('live');a._v.preload='auto';a._v.play().catch(()=>{})});
+ [...liveSet].slice(0,-3).forEach(a=>{liveSet.delete(a);a.classList.remove('live');a._v.pause()})},{threshold:[0,.5,.8]}):null;
 (function(){
  const box=$('#mosaic');let idx=0,ri=0;
  while(idx<P.length){
