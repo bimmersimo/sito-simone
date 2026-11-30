@@ -504,7 +504,7 @@ const bg=(thumb,h)=>thumb?`url(${thumb}) center/cover, ${grad(h)}`:grad(h);
 /* ===== hero: clip in sequenza con dissolvenza ===== */
 (function(){
  const box=$('#slides');let cur=-1,timer=0,visible=true;
- const slides=HERO_CLIPS.length?HERO_CLIPS.map(c=>({src:c.src,label:c.t||'',d:(c.d||5)*1000})):(()=>{const w=P.filter(p=>p.hero!==false&&p.video);return (w.length?w:P.filter(p=>p.hero!==false).slice(0,3)).slice(0,8).map((p,i)=>({g:p,src:p.video||null,label:p.t,d:4000+(i%3)*500}))})();
+ const slides=HERO_CLIPS.length?HERO_CLIPS.map(c=>({src:c.src,label:c.t||'',d:(c.d||5)*1000})):(()=>{const w=P.filter(p=>p.hero!==false&&p.video);return (w.length?w:P.filter(p=>p.hero!==false).slice(0,3)).slice(0,40).map((p,i)=>({g:p,src:p.video||null,label:p.t,d:4000+(i%3)*500}))})();
  {const seen=new Set();for(let k=slides.length-1;k>=0;k--){const key=slides[k].src||('g'+k);if(seen.has(key))slides.splice(k,1);else seen.add(key)}}
  const advance=()=>{if(slides.length<2)return;if(visible)show((cur+1)%slides.length);else timer=setTimeout(advance,1000)};
  slides.forEach(s=>{const el=document.createElement('div');el.className='slide';
