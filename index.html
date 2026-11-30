@@ -391,6 +391,7 @@ html.swoosh,html.swoosh body{overflow-x:hidden}
 #sw{position:fixed;inset:0;z-index:45;pointer-events:none;display:none;opacity:0;-webkit-backdrop-filter:blur(7px) saturate(1.1);backdrop-filter:blur(7px) saturate(1.1);will-change:opacity}
 html.swoosh #sw{display:block}
 .pg.mv{will-change:transform;backface-visibility:hidden}
+.pg.over{z-index:2;box-shadow:0 0 70px 10px rgba(0,0,0,.55);background:var(--bg)}
 @media(pointer:coarse){#sw{-webkit-backdrop-filter:none;backdrop-filter:none;background:linear-gradient(90deg,rgba(10,10,11,.0),rgba(10,10,11,.38) 30%,rgba(10,10,11,.38) 70%,rgba(10,10,11,0))}}
 html{overscroll-behavior-x:none}
 </style>
@@ -850,25 +851,17 @@ route();
   inn.style.cssText='position:absolute;top:'+(y-land)+'px;left:0;width:100%;visibility:visible;pointer-events:none';
   /* swoosh organico: la pagina in uscita scivola piano (parallasse) e si abbassa; quella in entrata arriva veloce, supera di poco e si assesta.
      Un velo sfocato (un solo livello grande quanto lo schermo) pulsa al picco della velocita: motion blur a costo minimo. */
-  const lite=matchMedia('(pointer:coarse)').matches,T=reduce?0:(lite?640:820),sk=lite?0:7,X=dir*100;
-  /* i video sotto l'animazione rubano il decoder: si fermano per la durata dello swoosh */
+  /* stile "spinta" iOS: la pagina nuova entra da destra sopra quella vecchia, che arretra piano; stesso easing, nessun rimbalzo.
+     Il contenuto della pagina nuova e' gia' visibile mentre scorre (prima compariva dopo, a pagina vuota). */
+  const lite=matchMedia('(pointer:coarse)').matches,T=reduce?0:(lite?560:680),X=dir*100,EZ='cubic-bezier(.32,.72,0,1)';
+  inn.querySelectorAll('.rv:not(.in)').forEach(e=>{e.style.transition='none';e.classList.add('in')});
+  setTimeout(()=>inn.querySelectorAll('.rv').forEach(e=>{e.style.transition=''}),60);
   out.querySelectorAll('video').forEach(v=>{try{v.pause()}catch(e){}});
-  out.classList.add('mv');inn.classList.add('mv');
-  const a1=out.animate(lite?[
-    {transform:'translate3d(0,0,0)',easing:'cubic-bezier(.4,0,.6,1)'},
-    {transform:'translate3d('+(-dir*40)+'%,0,0)'}]:[
-    {transform:'translate3d(0,0,0) scale(1)',opacity:1,easing:'cubic-bezier(.5,0,.75,0)'},
-    {transform:'translate3d('+(-dir*38)+'%,0,0) scale(.94) skewX('+(dir*sk*.6)+'deg)',opacity:.35,offset:.62,easing:'cubic-bezier(.3,.6,.4,1)'},
-    {transform:'translate3d('+(-dir*58)+'%,0,0) scale(.92)',opacity:0}],{duration:T,fill:'forwards'});
-  const a2=inn.animate(lite?[
-    {transform:'translate3d('+X+'%,0,0)',easing:'cubic-bezier(.16,.7,.3,1)'},
-    {transform:'translate3d('+(-dir*1.2)+'%,0,0)',offset:.8,easing:'cubic-bezier(.4,0,.2,1)'},
-    {transform:'translate3d(0,0,0)'}]:[
-    {transform:'translate3d('+X+'%,0,0) skewX('+(-dir*sk)+'deg)',opacity:.6,easing:'cubic-bezier(.16,.7,.3,1)'},
-    {transform:'translate3d('+(-dir*1.6)+'%,0,0) skewX('+(dir*sk*.25)+'deg)',opacity:1,offset:.78,easing:'cubic-bezier(.4,0,.2,1)'},
-    {transform:'translate3d(0,0,0) skewX(0deg)',opacity:1}],{duration:T,fill:'forwards'});
-  const bl=$('#sw');let a3;if(bl&&bl.animate)a3=bl.animate([{opacity:0},{opacity:1,offset:.32},{opacity:.85,offset:.55},{opacity:0}],{duration:T,easing:'linear',fill:'none'});
-  const done=()=>{try{a1.cancel();a2.cancel();a3&&a3.cancel()}catch(e){}out.classList.remove('mv');inn.classList.remove('mv');fin()};
+  out.classList.add('mv');inn.classList.add('mv');inn.classList.add('over');
+  const a1=out.animate([{transform:'translate3d(0,0,0)'},{transform:'translate3d('+(-dir*26)+'%,0,0)'}],{duration:T,easing:EZ,fill:'forwards'});
+  const a2=inn.animate([{transform:'translate3d('+X+'%,0,0)'},{transform:'translate3d(0,0,0)'}],{duration:T,easing:EZ,fill:'forwards'});
+  const bl=$('#sw');let a3;if(!lite&&bl&&bl.animate)a3=bl.animate([{opacity:0},{opacity:.9,offset:.3},{opacity:0}],{duration:T,easing:'linear',fill:'none'});
+  const done=()=>{try{a1.cancel();a2.cancel();a3&&a3.cancel()}catch(e){}out.classList.remove('mv');inn.classList.remove('mv','over');fin()};
   a2.finished.then(done,done)}
  /* destinazioni del menu: grid = Portfolio (stessa pagina della Home, scorre in verticale) */
  function goTo(t,o){o=o||{};
