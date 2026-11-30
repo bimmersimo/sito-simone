@@ -109,6 +109,7 @@ html.has-cur,html.has-cur *{cursor:none!important}
 .hero-role i:nth-of-type(2){--k:1.5}
 @keyframes rl{from{opacity:0;transform:translateY(60%) rotateX(70deg);filter:blur(8px);letter-spacing:.6em}to{opacity:1;transform:none;filter:none}}
 .marquee{width:100%;text-align:center;white-space:pre;font-weight:900;text-transform:uppercase;font-variation-settings:"wdth" 125;letter-spacing:-.02em;font-size:11vw;line-height:.82;color:#ece8e0;text-shadow:0 4px 40px rgba(0,0,0,.35)}
+@media(max-width:700px){.hero-c{padding-bottom:calc(max(112px,15vh) + env(safe-area-inset-bottom,0px));gap:10px}.hero-role{font-size:8px;letter-spacing:.2em;flex-wrap:nowrap;gap:.5em .8em;white-space:nowrap}}
 .marquee .l{display:inline-block;animation:lin 1.2s var(--ease) both;animation-delay:var(--dl)}
 @keyframes lin{from{transform:translateY(60%);opacity:0;filter:blur(14px)}to{transform:none;opacity:1;filter:none}}
 @keyframes wave{0%,100%{transform:translateY(0)}50%{transform:translateY(-7%)}}
