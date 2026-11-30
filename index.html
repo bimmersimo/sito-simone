@@ -91,7 +91,7 @@ html.has-cur,html.has-cur *{cursor:none!important}
 .bgfx.lt::after{background:none}
 #proj .bgfx{background:transparent}
 .hero{position:relative;height:100svh;min-height:520px;overflow:hidden;background:#000}
-.slide{position:absolute;inset:0;opacity:0;transition:opacity 1s var(--ease)}
+.slide{position:absolute;inset:0;opacity:0;transition:none}
 .slide.on{opacity:1}
 .slide .ph{position:absolute;inset:0;transform:scale(1.04)}
 .slide.on .ph{animation:kb 9s ease-out forwards}
@@ -305,6 +305,13 @@ html.has-cur,html.has-cur *{cursor:none!important}
 .sg figure:nth-child(1){grid-column:span 4;grid-row:span 2;aspect-ratio:auto}
 .sg img{display:block;width:100%;height:100%;object-fit:cover;transition:transform 1.2s var(--ease)}
 .sg figure:hover img{transform:scale(1.04)}
+.sg[data-n="1"] figure{grid-column:span 6;grid-row:auto;aspect-ratio:16/9}
+.sg[data-n="2"] figure{grid-column:span 3;grid-row:auto;aspect-ratio:16/9}
+.sg[data-n="3"] figure,.sg[data-n="3"] figure:nth-child(1){grid-column:span 2;grid-row:auto;aspect-ratio:16/9}
+.sg[data-n="4"] figure,.sg[data-n="4"] figure:nth-child(1){grid-column:span 3;grid-row:auto;aspect-ratio:16/9}
+.sg[data-n="5"] figure,.sg[data-n="5"] figure:nth-child(1){grid-column:span 2;grid-row:auto;aspect-ratio:16/9}
+.sg[data-n="5"] figure:nth-child(-n+2){grid-column:span 3}
+@media(max-width:700px){.sg[data-n] figure,.sg[data-n] figure:nth-child(n){grid-column:span 1!important}.sg[data-n="1"] figure{grid-column:span 2!important}}
 #proj::after{content:"";display:block;height:16vh}
 @media(max-width:700px){.sg{grid-template-columns:repeat(2,minmax(0,1fr))}.sg figure,.sg figure:nth-child(1){grid-column:span 1;grid-row:auto;aspect-ratio:16/9}.sg figure:nth-child(1){grid-column:span 2}}
 
@@ -516,9 +523,9 @@ $('#copyMail').onclick=async e=>{const b=e.currentTarget,t=$('#mailLink').textCo
 /* ===== pagina progetto ===== */
 const proj=$('#proj');let curIdx=-1;
 let stillTok=0;
-function buildStills(p){const tok=++stillTok,box=$('#pStills'),g=$('#sg');g.innerHTML='';box.hidden=true;
+function buildStills(p){const tok=++stillTok,box=$('#pStills'),g=$('#sg');g.innerHTML='';delete g.dataset.n;box.hidden=true;
  const add=(src,i)=>{if(tok!==stillTok)return;const f=document.createElement('figure');f.style.animationDelay=(i*.09)+'s';const im=document.createElement('img');im.src=src;im.alt='';im.loading='lazy';f.appendChild(im);g.appendChild(f);box.hidden=false};
- if(p.stills&&p.stills.length){p.stills.slice(0,12).forEach(add);return}
+ if(p.stills&&p.stills.length){const L=p.stills.slice(0,12);g.dataset.n=L.length<6?L.length:'';L.forEach(add);return}
  if(!p.file)return;
  /* fotogrammi ricavati dal video stesso (stessa origine: funziona sul tuo hosting) */
  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=p.file;
