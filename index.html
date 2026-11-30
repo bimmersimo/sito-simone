@@ -329,6 +329,15 @@ html.has-cur,html.has-cur *{cursor:none!important}
  *{animation:none!important}
  .rv{opacity:1;transform:none;filter:none}
 }
+
+/* pagine da sinistra a destra */
+.paged .pg{position:fixed;left:-200vw;top:0;width:100%;visibility:hidden;pointer-events:none}
+.paged .pg.act{position:static;left:auto;width:auto;visibility:visible;pointer-events:auto}
+.paged .pg[data-pg="contatti"].act,.paged .pg[data-pg="contatti"]{min-height:100svh}
+.paged .pg[data-pg="contatti"].act{display:flex;flex-direction:column;justify-content:flex-end}
+.paged .pg[data-pg="contatti"] .contact{width:100%;border-top:0}
+html.swoosh,html.swoosh body{overflow-x:hidden}
+html{overscroll-behavior-x:none}
 </style>
 
 
@@ -346,6 +355,8 @@ html.has-cur,html.has-cur *{cursor:none!important}
   <a href="#contatti" data-s="contatti">Contact</a>
 </nav>
 
+<script>document.documentElement.classList.add("paged")</script>
+<div class="pg act" data-pg="hero">
 <section class="hero" id="hero">
   <div id="slides"></div>
   <div class="hero-shade"></div>
@@ -353,8 +364,12 @@ html.has-cur,html.has-cur *{cursor:none!important}
   <div class="hero-c"><h1 class="marquee" aria-label="Simone Benetazzo — Director, Cinematographer"><span id="mq"></span></h1><p class="hero-role"><span style="--k:0">Director</span><i>·</i><span style="--k:1">Cinematographer</span><i>·</i><span style="--k:2">Light Tech</span></p></div>
 </section>
 
+</div>
+<div class="pg" data-pg="grid">
 <section class="grid" id="grid" aria-label="Portfolio"><div class="mosaic" id="mosaic"></div></section>
 
+</div>
+<div class="pg" data-pg="light">
 <div class="ltw">
 <div class="bgfx lt" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <section class="light" id="light">
@@ -369,6 +384,8 @@ html.has-cur,html.has-cur *{cursor:none!important}
 </section>
 </div>
 
+</div>
+<div class="pg" data-pg="about">
 <section class="about" id="about">
   <div class="lab rv">About</div>
   <h2 class="rv" data-k="about_title">Director, Cinematographer &amp; Light Tech.</h2>
@@ -386,6 +403,8 @@ html.has-cur,html.has-cur *{cursor:none!important}
   <div class="clients mono rv"><b data-k="clients_label">I've had the pleasure of working for</b><span data-k="clients">Discovery+ · Prime Video · Apple TV+ · Panerai · Furla · Swarovski · DeLonghi · ecc.</span></div>
 </section>
 
+</div>
+<div class="pg" data-pg="contatti">
 <footer class="contact" id="contatti">
   <h2 class="rv">Get in<br>touch<br><span>with me.</span></h2>
   <div class="cinfo rv">
@@ -398,6 +417,7 @@ html.has-cur,html.has-cur *{cursor:none!important}
   <div class="cbar mono"><span>&copy; 2026 Simone Benetazzo</span><a href="#top" id="toTop">Back to top &uarr;</a></div>
 </footer>
 
+</div>
 <div id="proj" aria-hidden="true">
   <div class="bgfx" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <div class="pbar">
@@ -570,25 +590,6 @@ addEventListener('hashchange',route);
 addEventListener('keydown',e=>{if(curIdx<0)return;if(e.key==='Escape')closeProj();else if(e.key==='ArrowLeft')go(-1);else if(e.key==='ArrowRight')go(1)});
 route();
 
-/* ===== menu a pillola con indicatore che scorre + scroll-spy + header ===== */
-(function(){
- const pills=$('#pills'),ind=$('#ind'),links=[...pills.querySelectorAll('a')],top=$('#top'),hero=$('#hero');
- let active=null;
- function place(a){ind.style.width=a.offsetWidth+'px';ind.style.transform='translateX('+a.offsetLeft+'px)'}
- function set(id){const a=links.find(l=>l.dataset.s===id);if(!a||a===active)return;active=a;links.forEach(l=>l.classList.toggle('on',l===a));place(a)}
- function onScroll(){
-  const vh=innerHeight,hh=hero.offsetHeight;
-  const k=Math.max(0,Math.min(1,(scrollY-hh*.5)/(hh*.3)));
-  document.documentElement.style.setProperty('--hw',k.toFixed(3));top.classList.toggle('show',k>.5);
-  let id='grid';
-  for(const s of ['light','about','contatti']){const el=document.getElementById(s);if(el.getBoundingClientRect().top<vh*.55)id=s}
-  set(id)}
- addEventListener('scroll',onScroll,{passive:true});
- addEventListener('resize',()=>{if(active)place(active)});
- onScroll();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(active)place(active)});
-})();
-
-
 /* ===== testi dal gestionale ===== */
 (function(){const S=window.SITE;if(!S)return;
  const T=S.texts||{};document.querySelectorAll('[data-k]').forEach(e=>{if(T[e.dataset.k])e.textContent=T[e.dataset.k]});
@@ -717,20 +718,58 @@ route();
   if(!reduce)requestAnimationFrame(f)}
  requestAnimationFrame(f)})();
 
-document.getElementById('toTop')?.addEventListener('click',e=>{e.preventDefault();scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
-
-/* ===== freccia: porta alla sezione successiva, in base a dove sei ===== */
-(()=>{const cue=document.getElementById('cue');if(!cue)return;const ids=['hero','grid','light','about','contatti'],ar=cue.firstElementChild;
- const secs=()=>ids.map(i=>document.getElementById(i)).filter(Boolean);
- const top=el=>el.getBoundingClientRect().top+scrollY;
- const cur=()=>{const s=secs(),y=scrollY+innerHeight*.45;let k=0;s.forEach((el,i)=>{if(top(el)<=y)k=i});return k};
- const ltw=document.querySelector('.ltw');
- function upd(){const k=cur(),last=k===secs().length-1;ar.textContent=last?'↑':'↓';cue.setAttribute('aria-label',last?'Back to top':'Next section');
-  if(ltw){const r=ltw.getBoundingClientRect(),py=innerHeight-44;cue.classList.toggle('dk',r.top<py&&r.bottom>py)}
-  const tt=document.getElementById('toTop');if(tt){const a=cue.getBoundingClientRect(),c=tt.getBoundingClientRect();cue.classList.toggle('off',!(a.right<c.left-30||a.left>c.right+30||a.bottom<c.top-140||a.top>c.bottom+140))}}
- addEventListener('scroll',upd,{passive:true});addEventListener('resize',upd);upd();
- cue.addEventListener('click',()=>{const s=secs(),k=cur(),smooth=matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth';
-  scrollTo({top:k>=s.length-1?0:top(s[k+1]),behavior:smooth})})})();
+/* ===== pagine da sinistra a destra: scorri in giù, a fine pagina arriva la successiva con uno swoosh ===== */
+(function(){
+ const ids=['hero','grid','light','about','contatti'],pg={};document.querySelectorAll('.pg').forEach(e=>pg[e.dataset.pg]=e);
+ const root=document.documentElement,reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ const pills=$('#pills'),ind=$('#ind'),links=[...pills.querySelectorAll('a')],top=$('#top'),cue=$('#cue'),ar=cue&&cue.firstElementChild;
+ let cur='hero',busy=false,lockUntil=0,acc=0,accT=0,accS=0,active=null;
+ const place=a=>{ind.style.width=a.offsetWidth+'px';ind.style.transform='translateX('+a.offsetLeft+'px)'};
+ function chrome(id){
+  const a=links.find(l=>l.dataset.s===(id==='hero'?'grid':id));
+  if(a&&a!==active){active=a;links.forEach(l=>l.classList.toggle('on',l===a));place(a)}
+  root.style.setProperty('--hw',id==='hero'?'0':'1');top.classList.toggle('show',id!=='hero');
+  if(cue){const last=id==='contatti';ar.textContent=last?'↺':'→';cue.setAttribute('aria-label',last?'Back to start':'Next page');cue.classList.toggle('dk',id==='light');cue.classList.toggle('off',last)}}
+ const settle=()=>{dispatchEvent(new Event('scroll'));dispatchEvent(new Event('resize'))};
+ function go(id,o){o=o||{};if(busy||id===cur||!pg[id])return;
+  const dir=ids.indexOf(id)>ids.indexOf(cur)?1:-1,out=pg[cur],inn=pg[id],y=scrollY;
+  if(!o.nopush)history.pushState(null,'',id==='hero'?location.pathname+location.search:'#'+id);
+  cur=id;chrome(id);
+  if(reduce||o.instant||!out.animate){out.classList.remove('act');inn.classList.add('act');scrollTo({top:0,behavior:'instant'});settle();return}
+  busy=true;root.classList.add('swoosh');
+  inn.style.cssText='position:absolute;top:'+y+'px;left:0;width:100%;visibility:visible;pointer-events:none';
+  const ease='cubic-bezier(.76,0,.16,1)',T=900;
+  const a1=out.animate([{transform:'translateX(0) skewX(0deg)',opacity:1},{transform:'translateX('+(-dir*100)+'%) skewX('+(dir*6)+'deg)',opacity:.3}],{duration:T,easing:ease,fill:'forwards'});
+  const a2=inn.animate([{transform:'translateX('+(dir*100)+'%) skewX('+(-dir*6)+'deg)',opacity:.3},{transform:'translateX(0) skewX(0deg)',opacity:1}],{duration:T,easing:ease,fill:'forwards'});
+  const done=()=>{try{a1.cancel();a2.cancel()}catch(e){}out.classList.remove('act');inn.style.cssText='';inn.classList.add('act');scrollTo({top:0,behavior:'instant'});root.classList.remove('swoosh');busy=false;lockUntil=performance.now()+500;settle()};
+  a2.finished.then(done,done)}
+ const next=()=>go(ids[ids.indexOf(cur)+1]),prev=()=>go(ids[ids.indexOf(cur)-1]);
+ const atTop=()=>scrollY<=1,atBottom=()=>scrollY+innerHeight>=root.scrollHeight-2;
+ const free=()=>!busy&&!proj.classList.contains('open')&&!(document.getElementById('lb')&&document.getElementById('lb').classList.contains('on'));
+ /* menu, logo, freccia, "torna su" */
+ links.forEach(a=>a.addEventListener('click',e=>{e.preventDefault();go(a.dataset.s)}));
+ document.querySelector('.wordmark').addEventListener('click',e=>{e.preventDefault();go('hero')});
+ const tt=document.getElementById('toTop');if(tt)tt.addEventListener('click',e=>{e.preventDefault();go('hero')});
+ if(cue)cue.addEventListener('click',()=>{cur==='contatti'?go('hero'):next()});
+ /* rotella / trackpad: a fine pagina (dopo una piccola pausa) arriva la successiva */
+ let wasEdge=false;addEventListener('scroll',()=>{const e=atBottom()||atTop();if(e&&!wasEdge)lockUntil=Math.max(lockUntil,performance.now()+450);wasEdge=e},{passive:true});
+ addEventListener('wheel',e=>{if(!free())return;const now=performance.now();if(now<lockUntil)return;
+  const horiz=Math.abs(e.deltaX)>Math.abs(e.deltaY),d=horiz?e.deltaX:e.deltaY;if(!d)return;const sg=d>0?1:-1;
+  if(!horiz&&((sg>0&&!atBottom())||(sg<0&&!atTop()))){acc=0;return}
+  if(now-accT>300||sg!==accS)acc=0;accT=now;accS=sg;acc+=Math.abs(d);
+  if(acc>(horiz?110:170)){acc=0;sg>0?next():prev()}},{passive:true});
+ /* touch: trascina in su a fine pagina, o di lato */
+ let t0=null;addEventListener('touchstart',e=>{const t=e.touches[0];t0={x:t.clientX,y:t.clientY,b:atBottom(),t:atTop()}},{passive:true});
+ addEventListener('touchend',e=>{if(!t0||!free()){t0=null;return}const t=e.changedTouches[0],dx=t.clientX-t0.x,dy=t.clientY-t0.y;
+  if(Math.abs(dx)>Math.abs(dy)*1.5&&Math.abs(dx)>80)dx<0?next():prev();
+  else if(dy<-80&&t0.b&&atBottom())next();else if(dy>80&&t0.t&&atTop())prev();t0=null},{passive:true});
+ addEventListener('keydown',e=>{if(!free()||/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||''))return;if(e.key==='ArrowRight')next();else if(e.key==='ArrowLeft')prev()});
+ /* indietro/avanti del browser e link diretti */
+ addEventListener('popstate',()=>{const id=location.hash.slice(1);if(ids.includes(id))go(id,{nopush:true});else if(!id&&!proj.classList.contains('open'))go('hero',{nopush:true})});
+ addEventListener('resize',()=>{if(active)place(active)});
+ chrome('hero');if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(active)place(active)});
+ const h0=location.hash.slice(1);if(ids.includes(h0)&&h0!=='hero'){cur='hero';go(h0,{instant:true,nopush:true})}
+})();
 
 /* ===== frasi grandi: si accendono parola per parola mentre scorri (About e Light Tech) ===== */
 function wordReveal(p,re){if(!p)return;const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
