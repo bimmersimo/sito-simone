@@ -336,6 +336,21 @@ html.has-cur,html.has-cur *{cursor:none!important}
 .paged .pg[data-pg="contatti"].act,.paged .pg[data-pg="contatti"]{min-height:100svh}
 .paged .pg[data-pg="contatti"].act{display:flex;flex-direction:column;justify-content:flex-end}
 .paged .pg[data-pg="contatti"] .contact{width:100%;border-top:0}
+
+/* telefono: striscia foto sfogliabile con frecce */
+.sm .strip{height:auto;margin-top:0;padding:22px 0 150px}
+.sm .stick{position:relative;height:auto;display:block;overflow:visible}
+.sm .track{position:relative;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 7vw;gap:5vw;align-items:flex-start;will-change:auto}
+.sm .track::-webkit-scrollbar{display:none}
+.sm .sph{width:86vw;transform:none;opacity:1;scroll-snap-align:center}
+.sm .sph .fr{height:auto;aspect-ratio:var(--ar);max-height:68vh}
+.sm .sph img{transform:none;filter:none}
+.sarr{display:flex;align-items:center;justify-content:center;gap:22px;margin:0 0 22px}
+.sarr .sc{font-size:12px;letter-spacing:.14em;color:var(--fg2);min-width:74px;text-align:center}
+.sarr .sa{width:56px;height:56px;border-radius:50%;border:1.5px solid var(--fg);background:transparent;color:var(--fg);font-size:22px;line-height:1;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .25s,color .25s,opacity .25s}
+.sarr .sa:active{background:var(--fg);color:#ebe7df}
+.sarr .sa:disabled{opacity:.25}
+.sm .sbar{display:none}
 html.swoosh,html.swoosh body{overflow-x:hidden}
 html{overscroll-behavior-x:none}
 </style>
@@ -633,7 +648,8 @@ route();
    f.style.setProperty('--px',(d*-9)+'%');
    f.style.setProperty('--br',(1-a*.5).toFixed(3))});
   raf=Math.abs(tgt-cur)>.0004?requestAnimationFrame(frame):0}
- function go(){tgt=progress();if(!raf)raf=requestAnimationFrame(frame)}
+ const mob=matchMedia('(max-width:900px),(pointer:coarse)').matches;
+ function go(){if(mob)return;tgt=progress();if(!raf)raf=requestAnimationFrame(frame)}
 
  /* ===== lightbox foto: la foto vola dal suo riquadro al centro (FLIP) ===== */
  const lb=document.createElement('div');lb.className='lbx';lb.setAttribute('role','dialog');lb.setAttribute('aria-label','Photo');lb.innerHTML='<div class="pic"><img alt=""></div><div class="cap"></div><button class="lbc" type="button">Close &#10005;</button><button class="lbn lbs" data-d="-1" type="button">&larr; Prev</button><button class="lbn lbs" data-d="1" type="button">Next &rarr;</button>';document.body.appendChild(lb);
@@ -664,7 +680,20 @@ route();
  lb.addEventListener('click',e=>{const s=e.target.closest('.lbs');if(s){e.stopPropagation();stepLb(+s.dataset.d);return}if(e.target.closest('.cap'))return;closeLb()});
  addEventListener('keydown',e=>{if(lo<0)return;if(e.key==='Escape')closeLb();else if(e.key==='ArrowRight')stepLb(1);else if(e.key==='ArrowLeft')stepLb(-1)});
  addEventListener('resize',()=>{if(lo>-1&&!lbusy)lay(lo)});
- if(reduce)return;
+ /* telefono: le foto si sfogliano con le frecce (o trascinando) */
+ if(mob){document.documentElement.classList.add('sm');
+  const stick=track.parentElement,n=frames.length;
+  const row=document.createElement('div');row.className='sarr';row.innerHTML='<button type="button" class="sa" data-d="-1" aria-label="Previous photo">&larr;</button><span class="sc mono"></span><button type="button" class="sa" data-d="1" aria-label="Next photo">&rarr;</button>';stick.insertBefore(row,track);
+  const bp=row.querySelector('[data-d="-1"]'),bn=row.querySelector('[data-d="1"]'),sc=row.querySelector('.sc');
+  const idx=()=>{const c=track.scrollLeft+track.clientWidth/2;let k=0,b=1e9;frames.forEach((f,i)=>{const d=Math.abs(f.offsetLeft+f.offsetWidth/2-c);if(d<b){b=d;k=i}});return k};
+  const upd=()=>{const k=idx();sc.textContent=String(k+1).padStart(2,'0')+' / '+String(n).padStart(2,'0');bp.disabled=k===0;bn.disabled=k===n-1;bar.style.transform='scaleX('+(n>1?k/(n-1):1).toFixed(3)+')'};
+  const step=d=>{const j=Math.max(0,Math.min(n-1,idx()+d)),f=frames[j];track.scrollTo({left:f.offsetLeft+f.offsetWidth/2-track.clientWidth/2,behavior:'smooth'})};
+  row.addEventListener('click',e=>{const b=e.target.closest('.sa');if(b&&!b.disabled)step(+b.dataset.d)});
+  track.addEventListener('scroll',upd,{passive:true});addEventListener('resize',upd);upd();
+  /* anche nel lightbox: trascina per cambiare foto */
+  let lx=0,ly=0;lb.addEventListener('touchstart',e=>{lx=e.touches[0].clientX;ly=e.touches[0].clientY},{passive:true});
+  lb.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-lx,dy=t.clientY-ly;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)stepLb(dx<0?1:-1)},{passive:true})}
+ if(reduce||mob)return;
  addEventListener('scroll',go,{passive:true});addEventListener('resize',go);go();
 })();
 
@@ -745,7 +774,7 @@ route();
   a2.finished.then(done,done)}
  const next=()=>go(ids[ids.indexOf(cur)+1]),prev=()=>go(ids[ids.indexOf(cur)-1]);
  const atTop=()=>scrollY<=1,atBottom=()=>scrollY+innerHeight>=root.scrollHeight-2;
- const free=()=>!busy&&!proj.classList.contains('open')&&!(document.getElementById('lb')&&document.getElementById('lb').classList.contains('on'));
+ const free=()=>!busy&&!proj.classList.contains('open')&&!document.querySelector('.lbx.on');
  /* menu, logo, freccia, "torna su" */
  links.forEach(a=>a.addEventListener('click',e=>{e.preventDefault();go(a.dataset.s)}));
  document.querySelector('.wordmark').addEventListener('click',e=>{e.preventDefault();go('hero')});
@@ -759,9 +788,9 @@ route();
   if(now-accT>300||sg!==accS)acc=0;accT=now;accS=sg;acc+=Math.abs(d);
   if(acc>(horiz?110:170)){acc=0;sg>0?next():prev()}},{passive:true});
  /* touch: trascina in su a fine pagina, o di lato */
- let t0=null;addEventListener('touchstart',e=>{const t=e.touches[0];t0={x:t.clientX,y:t.clientY,b:atBottom(),t:atTop()}},{passive:true});
+ let t0=null;addEventListener('touchstart',e=>{const t=e.touches[0];t0={x:t.clientX,y:t.clientY,b:atBottom(),t:atTop(),s:!!(e.target.closest&&e.target.closest('.stick'))}},{passive:true});
  addEventListener('touchend',e=>{if(!t0||!free()){t0=null;return}const t=e.changedTouches[0],dx=t.clientX-t0.x,dy=t.clientY-t0.y;
-  if(Math.abs(dx)>Math.abs(dy)*1.5&&Math.abs(dx)>80)dx<0?next():prev();
+  if(Math.abs(dx)>Math.abs(dy)*1.5&&Math.abs(dx)>80){if(!t0.s)dx<0?next():prev()}
   else if(dy<-80&&t0.b&&atBottom())next();else if(dy>80&&t0.t&&atTop())prev();t0=null},{passive:true});
  addEventListener('keydown',e=>{if(!free()||/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||''))return;if(e.key==='ArrowRight')next();else if(e.key==='ArrowLeft')prev()});
  /* indietro/avanti del browser e link diretti */
