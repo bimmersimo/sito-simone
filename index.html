@@ -518,7 +518,7 @@ const proj=$('#proj');let curIdx=-1;
 let stillTok=0;
 function buildStills(p){const tok=++stillTok,box=$('#pStills'),g=$('#sg');g.innerHTML='';box.hidden=true;
  const add=(src,i)=>{if(tok!==stillTok)return;const f=document.createElement('figure');f.style.animationDelay=(i*.09)+'s';const im=document.createElement('img');im.src=src;im.alt='';im.loading='lazy';f.appendChild(im);g.appendChild(f);box.hidden=false};
- if(p.stills&&p.stills.length){p.stills.slice(0,6).forEach(add);return}
+ if(p.stills&&p.stills.length){p.stills.slice(0,12).forEach(add);return}
  if(!p.file)return;
  /* fotogrammi ricavati dal video stesso (stessa origine: funziona sul tuo hosting) */
  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=p.file;
