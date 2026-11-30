@@ -268,14 +268,7 @@ html.has-cur,html.has-cur *{cursor:none!important}
 .plus:hover{background:rgba(40,40,44,.8)}
 .plus b{font-weight:300;font-size:22px;line-height:1;display:block;transition:transform .5s var(--ease)}
 .plus:hover b{transform:rotate(90deg)}
-/* in evidenza: pillola chiara con testo scuro e un anello che pulsa */
-.plus{height:50px;padding:0 20px 0 15px;background:var(--fg);color:#111;border-color:var(--fg);font-size:12.5px;box-shadow:0 8px 30px rgba(0,0,0,.45)}
-.plus:hover{background:#fff}
-.plus b{font-size:28px;font-weight:400}
-.plus::after{content:"";position:absolute;inset:-1px;border-radius:inherit;border:1.5px solid var(--fg);opacity:0;animation:plp 2.4s ease-out 1.2s infinite;pointer-events:none}
-@keyframes plp{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(1.35,1.6)}}
-@media(prefers-reduced-motion:reduce){.plus::after{animation:none}}
-@media(max-width:520px){.plus span{display:none}.plus{padding:0;width:50px;justify-content:center;border-radius:50%}.plus b{font-size:30px}}
+@media(max-width:520px){.plus span{display:none}.plus{padding:0;width:44px;justify-content:center}}
 #idx{position:fixed;inset:0;z-index:75;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;opacity:0;visibility:hidden;transform:translateY(18px);transition:opacity .45s var(--ease),transform .55s var(--ease),visibility 0s .55s}
 #idx.open{opacity:1;visibility:visible;transform:none;transition-delay:0s}
 #idx .ib{position:sticky;top:0;z-index:3;padding:max(16px,env(safe-area-inset-top)) var(--gut) 12px;background:linear-gradient(var(--bg) 78%,transparent)}
