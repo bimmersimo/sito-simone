@@ -76,6 +76,8 @@ html.has-cur,html.has-cur *{cursor:none!important}
 /* ===== HERO ===== */
 .bgfx{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:var(--bg)}
 .bgfx i{position:absolute;left:0;top:0;width:62vmax;height:62vmax;margin:-31vmax 0 0 -31vmax;border-radius:50%;filter:blur(90px);will-change:transform;opacity:.55}
+.bgfx i{filter:none}
+@media(min-width:900px) and (hover:hover){.bgfx i{filter:blur(60px)}}
 .bgfx i:nth-child(1){background:radial-gradient(circle,#5b7083 0%,rgba(91,112,131,0) 68%)}
 .bgfx i:nth-child(2){background:radial-gradient(circle,#8a6a4a 0%,rgba(138,106,74,0) 68%);opacity:.38}
 .bgfx i:nth-child(3){background:radial-gradient(circle,#2f5560 0%,rgba(47,85,96,0) 68%);opacity:.6}
@@ -128,6 +130,7 @@ html.has-cur,html.has-cur *{cursor:none!important}
 .tile{position:relative;overflow:hidden;display:block;border-radius:2px;background:var(--tile);isolation:isolate;cursor:pointer;outline:none}
 .rv{opacity:0;transform:translateY(22px) scale(.985);filter:blur(12px) brightness(1.7) saturate(.6);transition:opacity .9s var(--ease),transform 1.1s var(--ease),filter 1.3s var(--ease);transition-delay:var(--d,0ms)}
 .rv.in{opacity:1;transform:none;filter:none}
+@media(pointer:coarse){.rv{filter:blur(6px);transition:opacity .7s var(--ease),transform .9s var(--ease),filter .9s var(--ease)}}
 .tile.rv{filter:none;transform:none;opacity:1}
 .tile.rv .im,.tile.rv video{clip-path:inset(0 0 100% 0);transform:scale(1.18);transition:clip-path 1.2s cubic-bezier(.16,1,.3,1),transform 1.6s cubic-bezier(.16,1,.3,1),filter .55s var(--ease);transition-delay:var(--d,0ms),var(--d,0ms),0s}
 .tile.rv.in .im,.tile.rv.in video{clip-path:inset(0 0 0 0);transform:scale(1)}
@@ -256,6 +259,7 @@ html.has-cur,html.has-cur *{cursor:none!important}
 
 /* ===== PAGINA PROGETTO ===== */
 #proj{position:fixed;inset:0;z-index:70;background:var(--bg);overflow-y:auto;opacity:0;visibility:hidden;transform:translateY(14px);filter:blur(12px);transition:opacity .5s var(--ease),transform .6s var(--ease),filter .6s var(--ease),visibility 0s .6s}
+@media(pointer:coarse){#proj{filter:blur(5px)}}
 #proj.open{opacity:1;visibility:visible;transform:none;filter:none;transition-delay:0s}
 .pbar{position:sticky;top:0;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:max(16px,env(safe-area-inset-top)) var(--gut) 14px;background:linear-gradient(var(--bg) 65%,transparent)}
 .pbar .ct{color:var(--fg2)}
@@ -353,12 +357,16 @@ html.has-cur,html.has-cur *{cursor:none!important}
 .sarr .sa:disabled{opacity:.25}
 .sm .sbar{display:none}
 html.swoosh,html.swoosh body{overflow-x:hidden}
+#sw{position:fixed;inset:0;z-index:45;pointer-events:none;display:none;opacity:0;-webkit-backdrop-filter:blur(7px) saturate(1.1);backdrop-filter:blur(7px) saturate(1.1);will-change:opacity}
+html.swoosh #sw{display:block}
+.pg.mv{will-change:transform,opacity;backface-visibility:hidden}
 html{overscroll-behavior-x:none}
 </style>
 
 
 <div class="bgfx" id="bgfx" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <button class="cue" id="cue" type="button" aria-label="Next section"><span>↓</span></button>
+<div id="sw" aria-hidden="true"></div>
 <header class="top" id="top">
   <a class="wordmark" href="#hero"><span class="wm-name">Simone Benetazzo</span><span class="wm-role">Director · Cinematographer</span></a>
 </header>
@@ -500,14 +508,15 @@ const bg=(thumb,h)=>thumb?`url(${thumb}) center/cover, ${grad(h)}`:grad(h);
  {const seen=new Set();for(let k=slides.length-1;k>=0;k--){const key=slides[k].src||('g'+k);if(seen.has(key))slides.splice(k,1);else seen.add(key)}}
  const advance=()=>{if(slides.length<2)return;if(visible)show((cur+1)%slides.length);else timer=setTimeout(advance,1000)};
  slides.forEach(s=>{const el=document.createElement('div');el.className='slide';
-  if(s.src){const ph0=document.createElement('div');ph0.className='ph';ph0.style.background=grad(28);el.appendChild(ph0);const v=document.createElement('video');v.style.opacity=0;v.addEventListener('playing',()=>{v.style.opacity=1});v.addEventListener('ended',()=>{if(slides[cur]===s)advance()});v.setAttribute('muted','');v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.src=s.src;v.muted=true;v.loop=slides.length<2;v.playsInline=true;v.preload='auto';el.appendChild(v);s.vid=v}
+  if(s.src){const ph0=document.createElement('div');ph0.className='ph';ph0.style.background=grad(28);el.appendChild(ph0);const v=document.createElement('video');v.style.opacity=0;v.addEventListener('playing',()=>{v.style.opacity=1});v.addEventListener('ended',()=>{if(slides[cur]===s)advance()});v.setAttribute('muted','');v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.src=s.src;v.muted=true;v.loop=slides.length<2;v.playsInline=true;v.preload='none';el.appendChild(v);s.vid=v}
   else{const ph=document.createElement('div');ph.className='ph';ph.style.background=bg(s.g.thumb,s.g.hue);el.appendChild(ph)}
   if(s.vid&&s.g){const ph1=el.querySelector('.ph');ph1.style.background=bg(s.g.thumb,s.g.hue);s.off=0}
   box.appendChild(el);s.el=el});
  function show(i){
   slides.forEach((s,k)=>{s.el.classList.toggle('on',k===i);if(s.vid&&k!==i)s.vid.pause()});
   cur=i;const s=slides[i];
-  if(s.vid){s.vid.currentTime=s.off||0;s.vid.play().catch(()=>{})}
+  {const nx=slides[(i+1)%slides.length];if(nx&&nx.vid&&nx!==s)nx.vid.preload='metadata'}
+  if(s.vid){s.vid.preload='auto';s.vid.currentTime=s.off||0;s.vid.play().catch(()=>{})}
   
   clearTimeout(timer);if(slides.length>1)timer=setTimeout(advance,s.vid?20000:s.d)}
  show(0);
@@ -526,25 +535,27 @@ const ROWS=[
 const need=r=>r.reduce((n,c)=>n+(c[1]?2:1),0);
 const sp=document.getElementById('sp');addEventListener('scroll',()=>{const h=document.documentElement.scrollHeight-innerHeight;sp.style.transform='scaleX('+(h>0?Math.min(1,scrollY/h):0)+')'},{passive:true});
 const io=new IntersectionObserver(es=>{let n=0;es.forEach(e=>{if(e.isIntersecting){e.target.style.setProperty('--d',(n++*85)+'ms');e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.08});
+/* le copertine si caricano solo quando il riquadro sta per entrare in vista */
+const nio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const a=e.target;a._bg&&a._bg();if(a._v&&!TOUCH&&!a._v.src){a._v.preload='metadata';a._v.src=a._v._src}nio.unobserve(a)}}),{rootMargin:'700px 0px'});
 function mkTile(p,i){
  const a=document.createElement('article');a.className='tile rv';
  a.innerHTML='<div class="im"></div><div class="pi"></div><div class="ov"><span class="ov-a"></span><span class="ov-t"></span><span class="ov-m"></span></div>';
- a.querySelector('.im').style.background=bg(p.thumb,p.hue);
+ a.querySelector('.im').style.background=grad(p.hue);a._bg=()=>{a.querySelector('.im').style.background=bg(p.thumb,p.hue)};
  const[c,t]=split(p.t);a.querySelector('.ov-a').textContent=c;
  const ot=a.querySelector('.ov-t');if(t)ot.textContent=t;else ot.remove();
  {const om=a.querySelector('.ov-m');if(p.c)om.textContent=p.c;else om.remove()}
  let v=null;
- if(p.video||p.file){v=document.createElement('video');v.src=p.video||p.file;v.muted=true;v.loop=true;v.playsInline=true;v.preload='metadata';a.insertBefore(v,a.querySelector('.pi'));
+ if(p.video||p.file){v=document.createElement('video');v._src=p.video||p.file;v.muted=true;v.loop=true;v.playsInline=true;v.preload='none';a.insertBefore(v,a.querySelector('.pi'));
   v.setAttribute('muted','');v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');
-  a.addEventListener('mouseenter',()=>v.play().catch(()=>{}));a.addEventListener('mouseleave',()=>v.pause());a._v=v}
+  a.addEventListener('mouseenter',()=>{if(!v.src)v.src=v._src;v.play().catch(()=>{})});a.addEventListener('mouseleave',()=>v.pause());a._v=v}
  a.tabIndex=0;a.setAttribute('role','link');a.setAttribute('aria-label',p.t);
  a.onclick=()=>{location.hash=p.id};a.onkeydown=e=>{if(e.key==='Enter')location.hash=p.id};
- io.observe(a);if(lio&&v&&p.video)lio.observe(a);return a}
+ io.observe(a);nio.observe(a);if(lio&&v&&p.video)lio.observe(a);return a}
 /* telefono: niente hover, quindi i video dei riquadri partono da soli quando sono in vista (max 3 insieme) */
 const TOUCH=matchMedia('(hover:none)').matches;const liveSet=new Set();
 const lio=TOUCH?new IntersectionObserver(es=>{es.forEach(e=>{const a=e.target,v=a._v;if(!v)return;
   if(e.isIntersecting&&e.intersectionRatio>=.5){liveSet.add(a)}else{liveSet.delete(a);a.classList.remove('live');v.pause()}});
- [...liveSet].slice(-3).forEach(a=>{a.classList.add('live');a._v.preload='auto';a._v.play().catch(()=>{})});
+ [...liveSet].slice(-3).forEach(a=>{a.classList.add('live');if(!a._v.src)a._v.src=a._v._src;a._v.preload='auto';a._v.play().catch(()=>{})});
  [...liveSet].slice(0,-3).forEach(a=>{liveSet.delete(a);a.classList.remove('live');a._v.pause()})},{threshold:[0,.5,.8]}):null;
 (function(){
  const box=$('#mosaic');let idx=0,ri=0;
@@ -780,10 +791,20 @@ route();
   if(reduce||o.instant||!out.animate){out.classList.remove('act');inn.classList.add('act');scrollTo({top:land,behavior:'instant'});chrome();settle();return}
   busy=true;root.classList.add('swoosh');chrome();
   inn.style.cssText='position:absolute;top:'+(y-land)+'px;left:0;width:100%;visibility:visible;pointer-events:none';
-  const ease='cubic-bezier(.76,0,.16,1)',T=900;
-  const a1=out.animate([{transform:'translateX(0) skewX(0deg)',opacity:1},{transform:'translateX('+(-dir*100)+'%) skewX('+(dir*6)+'deg)',opacity:.3}],{duration:T,easing:ease,fill:'forwards'});
-  const a2=inn.animate([{transform:'translateX('+(dir*100)+'%) skewX('+(-dir*6)+'deg)',opacity:.3},{transform:'translateX(0) skewX(0deg)',opacity:1}],{duration:T,easing:ease,fill:'forwards'});
-  const done=()=>{try{a1.cancel();a2.cancel()}catch(e){}fin()};
+  /* swoosh organico: la pagina in uscita scivola piano (parallasse) e si abbassa; quella in entrata arriva veloce, supera di poco e si assesta.
+     Un velo sfocato (un solo livello grande quanto lo schermo) pulsa al picco della velocita: motion blur a costo minimo. */
+  const T=reduce?0:820,lite=matchMedia('(pointer:coarse)').matches,sk=lite?5:7,X=dir*100;
+  out.classList.add('mv');inn.classList.add('mv');
+  const a1=out.animate([
+    {transform:'translate3d(0,0,0) scale(1)',opacity:1,easing:'cubic-bezier(.5,0,.75,0)'},
+    {transform:'translate3d('+(-dir*38)+'%,0,0) scale(.94) skewX('+(dir*sk*.6)+'deg)',opacity:.35,offset:.62,easing:'cubic-bezier(.3,.6,.4,1)'},
+    {transform:'translate3d('+(-dir*58)+'%,0,0) scale(.92)',opacity:0}],{duration:T,fill:'forwards'});
+  const a2=inn.animate([
+    {transform:'translate3d('+X+'%,0,0) skewX('+(-dir*sk)+'deg)',opacity:.6,easing:'cubic-bezier(.16,.7,.3,1)'},
+    {transform:'translate3d('+(-dir*1.6)+'%,0,0) skewX('+(dir*sk*.25)+'deg)',opacity:1,offset:.78,easing:'cubic-bezier(.4,0,.2,1)'},
+    {transform:'translate3d(0,0,0) skewX(0deg)',opacity:1}],{duration:T,fill:'forwards'});
+  const bl=$('#sw');let a3;if(bl&&bl.animate)a3=bl.animate([{opacity:0},{opacity:1,offset:.32},{opacity:.85,offset:.55},{opacity:0}],{duration:T,easing:'linear',fill:'none'});
+  const done=()=>{try{a1.cancel();a2.cancel();a3&&a3.cancel()}catch(e){}out.classList.remove('mv');inn.classList.remove('mv');fin()};
   a2.finished.then(done,done)}
  /* destinazioni del menu: grid = Portfolio (stessa pagina della Home, scorre in verticale) */
  function goTo(t,o){o=o||{};
