@@ -276,6 +276,10 @@ html.has-cur,html.has-cur *{cursor:none!important}
 .plus b::after{transform:rotate(90deg)}
 .plus:hover b{transform:rotate(90deg)}
 @media(max-width:520px){.plus span{display:none}.plus{padding:0;width:44px;justify-content:center}}
+/* telefono: scritta ALL WORK ad arco sulla metà alta attorno al + */
+.plus .arc{display:none}
+@media(max-width:520px){.plus{overflow:visible}.plus .arc{display:block;position:absolute;left:50%;top:50%;width:80px;height:80px;margin:-40px 0 0 -40px;pointer-events:none;overflow:visible}
+ .plus .arc text{font:500 8.5px/1 var(--mono);letter-spacing:.16em;fill:currentColor;paint-order:stroke;stroke:rgba(0,0,0,.45);stroke-width:2px;stroke-linejoin:round}}
 #idx{position:fixed;inset:0;z-index:75;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;opacity:0;visibility:hidden;transform:translateY(18px);transition:opacity .45s var(--ease),transform .55s var(--ease),visibility 0s .55s}
 #idx.open{opacity:1;visibility:visible;transform:none;transition-delay:0s}
 #idx .ib{position:sticky;top:0;z-index:3;padding:max(16px,env(safe-area-inset-top)) var(--gut) 12px;background:linear-gradient(var(--bg) 78%,transparent)}
@@ -416,7 +420,7 @@ html{overscroll-behavior-x:none}
 
 <div class="bgfx" id="bgfx" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <button class="cue" id="cue" type="button" aria-label="Next section"><span>↓</span></button>
-<button class="plus" id="plus" type="button" aria-label="All work"><b>+</b><span>All work</span></button>
+<button class="plus" id="plus" type="button" aria-label="All work"><b>+</b><span>All work</span><svg class="arc" viewBox="0 0 80 80" aria-hidden="true"><path id="arcP" d="M10,40 A30,30 0 0 1 70,40" fill="none"/><text><textPath href="#arcP" startOffset="50%" text-anchor="middle">ALL WORK</textPath></text></svg></button>
 <div id="idx" role="dialog" aria-modal="true" aria-label="All work" aria-hidden="true"><div class="ib"><div class="it mono"><span>Index</span><button class="ix" id="idxX" type="button" aria-label="Close">×</button></div><h2>All work</h2><div class="chips" id="chips"></div></div><ol id="idxList"></ol></div>
 <div id="sw" aria-hidden="true"></div>
 <header class="top" id="top">
