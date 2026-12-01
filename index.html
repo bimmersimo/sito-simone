@@ -383,6 +383,13 @@ html.has-cur,html.has-cur *{cursor:none!important}
 .paged .pg[data-pg="contatti"] .contact{width:100%;border-top:0;padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
 
 .tile.live video{opacity:1}
+/* riquadri senza teaser: fotogrammi in sequenza a taglio netto, con leggero zoom */
+.tile .fs{position:absolute;inset:-1px;z-index:1;overflow:hidden;opacity:0;transition:opacity .35s var(--ease);pointer-events:none}
+.tile .fs img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;visibility:hidden}
+.tile .fs img.on{visibility:visible;animation:kbt 1.6s linear forwards}
+@keyframes kbt{from{transform:scale(1.03)}to{transform:scale(1.11)}}
+.tile.live .fs,.tile.fsa .fs{opacity:1}
+.tile.kba .im{animation:kb 6s ease-out forwards}
 /* telefono: striscia foto sfogliabile con frecce */
 .sm .strip{height:auto;margin-top:0;padding:22px 0 150px}
 .sm .stick{position:relative;height:auto;display:block;overflow:visible}
@@ -590,18 +597,32 @@ function mkTile(p,i){
  const ot=a.querySelector('.ov-t');if(t)ot.textContent=t;else ot.remove();
  {const om=a.querySelector('.ov-m');if(p.c)om.textContent=p.c;else om.remove()}
  let v=null;
- if(p.video||p.file){v=document.createElement('video');v._src=p.video||p.file;v.muted=true;v.loop=true;v.playsInline=true;v.preload='none';a.insertBefore(v,a.querySelector('.pi'));
+ if(p.video||(p.file&&tileFrames(p).length<2)){v=document.createElement('video');v._src=p.video||p.file;v.muted=true;v.loop=true;v.playsInline=true;v.preload='none';a.insertBefore(v,a.querySelector('.pi'));
   v.setAttribute('muted','');v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');
-  a.addEventListener('mouseenter',()=>{if(!v.src)v.src=v._src;v.play().catch(()=>{})});a.addEventListener('mouseleave',()=>v.pause());a._v=v}
+  a.addEventListener('mouseenter',()=>{if(!a._fs){if(!v.src)v.src=v._src;v.play().catch(()=>{})}});a.addEventListener('mouseleave',()=>v.pause());a._v=v}
+ /* senza teaser .mp4 (es. solo YouTube/Vimeo): fotogrammi scelti, o quelli di YouTube, in sequenza */
+ if(!p.video){const fr=tileFrames(p);
+  if(fr.length>1){const fs=document.createElement('div');fs.className='fs';a.insertBefore(fs,a.querySelector('.pi'));let k=0,tm=0,ims=null;
+   const show=()=>{ims.forEach((m,j)=>{m.classList.toggle('on',j===k);if(j===k){m.style.animation='none';void m.offsetWidth;m.style.animation=''}});k=(k+1)%ims.length};
+   a._fs={on(){if(!ims){ims=fr.map(src=>{const m=new Image();m.alt='';m.decoding='async';m.src=src;m.onerror=()=>{m.remove();ims=ims.filter(x=>x!==m)};fs.appendChild(m);return m})}
+     if(tm)return;a.classList.add('fsa');show();tm=setInterval(()=>{if(ims.length)show()},1150)},
+    off(){clearInterval(tm);tm=0;a.classList.remove('fsa')}}}
+  else a._fs={on(){a.classList.remove('kba');void a.offsetWidth;a.classList.add('kba')},off(){a.classList.remove('kba')}};
+  a.addEventListener('mouseenter',()=>{if(!TOUCH)a._fs.on()});a.addEventListener('mouseleave',()=>{if(!TOUCH)a._fs.off()})}
  a.tabIndex=0;a.setAttribute('role','link');a.setAttribute('aria-label',p.t);
  a.onclick=()=>{location.hash=p.id};a.onkeydown=e=>{if(e.key==='Enter')location.hash=p.id};
- io.observe(a);nio.observe(a);if(lio&&v&&p.video)lio.observe(a);return a}
+ io.observe(a);nio.observe(a);if(lio&&((v&&p.video)||a._fs))lio.observe(a);return a}
+function tileFrames(p){const ok=x=>typeof x==='string'&&x;let l=(p.stills||[]).filter(ok);if(l.length>1&&ok(p.thumb))l=[p.thumb,...l];if(l.length<2)l=(p.gifs||[]).filter(ok);
+ if(l.length<2&&p.yt)l=[p.thumb,...[1,2,3].map(n=>'https://i.ytimg.com/vi/'+p.yt+'/hq'+n+'.jpg')].filter(ok);
+ return l.slice(0,8)}
 /* telefono: niente hover, quindi i video dei riquadri partono da soli quando sono in vista (max 3 insieme) */
 const TOUCH=matchMedia('(hover:none)').matches;const liveSet=new Set();
-const lio=TOUCH?new IntersectionObserver(es=>{es.forEach(e=>{const a=e.target,v=a._v;if(!v)return;
-  if(e.isIntersecting&&e.intersectionRatio>=.5){liveSet.add(a)}else{liveSet.delete(a);a.classList.remove('live');v.pause()}});
- [...liveSet].slice(-3).forEach(a=>{a.classList.add('live');if(!a._v.src)a._v.src=a._v._src;a._v.preload='auto';a._v.play().catch(()=>{})});
- [...liveSet].slice(0,-3).forEach(a=>{liveSet.delete(a);a.classList.remove('live');a._v.pause()})},{threshold:[0,.5,.8]}):null;
+const tOn=a=>{a.classList.add('live');if(a._fs){a._fs.on();return}const v=a._v;if(!v.src)v.src=v._src;v.preload='auto';v.play().catch(()=>{})};
+const tOff=a=>{a.classList.remove('live');if(a._fs)a._fs.off();else if(a._v)a._v.pause()};
+const lio=TOUCH?new IntersectionObserver(es=>{es.forEach(e=>{const a=e.target;if(!a._v&&!a._fs)return;
+  if(e.isIntersecting&&e.intersectionRatio>=.5){liveSet.add(a)}else{liveSet.delete(a);tOff(a)}});
+ [...liveSet].slice(-3).forEach(tOn);
+ [...liveSet].slice(0,-3).forEach(a=>{liveSet.delete(a);tOff(a)})},{threshold:[0,.5,.8]}):null;
 (function(){
  const box=$('#mosaic');let idx=0,ri=0;
  while(idx<P.length){
