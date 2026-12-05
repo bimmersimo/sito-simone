@@ -563,27 +563,30 @@ const bg=(thumb,h)=>thumb?`url(${thumb}) center/cover, ${grad(h)}`:grad(h);
  function fit(){h.style.fontSize='100px';const w=h.clientWidth,tw=mq.getBoundingClientRect().width;const fr=innerWidth<700?.78:innerWidth<1100?.68:.56;h.style.fontSize=Math.min(100*w/tw*fr,innerHeight*.2)+'px'}
  fit();addEventListener('resize',fit);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit)})();
 
-/* ===== hero: clip in sequenza con dissolvenza ===== */
+/* ===== hero: clip in sequenza, taglio netto =====
+   Un solo <video> condiviso che passa da una slide all'altra: sul telefono (risparmio energetico, iOS)
+   basta che parta una volta col tocco e poi può riprodurre anche le clip successive. */
 (function(){
  const box=$('#slides');let cur=-1,timer=0,visible=true;
  const slides=HERO_CLIPS.length?HERO_CLIPS.map(c=>({src:c.src,label:c.t||'',d:(c.d||5)*1000})):(()=>{const w=P.filter(p=>p.hero!==false&&p.video);return (w.length?w:P.filter(p=>p.hero!==false).slice(0,3)).slice(0,40).map((p,i)=>({g:p,src:p.video||null,label:p.t,d:4000+(i%3)*500}))})();
  {const seen=new Set();for(let k=slides.length-1;k>=0;k--){const key=slides[k].src||('g'+k);if(seen.has(key))slides.splice(k,1);else seen.add(key)}}
+ const hv=document.createElement('video');hv.style.opacity=0;hv.setAttribute('muted','');hv.setAttribute('playsinline','');hv.setAttribute('webkit-playsinline','');hv.muted=true;hv.playsInline=true;hv.preload='auto';hv.loop=slides.filter(s=>s.src).length<2;
+ hv.addEventListener('playing',()=>{hv.style.opacity=1});
  const advance=()=>{if(slides.length<2)return;if(visible)show((cur+1)%slides.length);else timer=setTimeout(advance,1000)};
+ hv.addEventListener('ended',()=>{const s=slides[cur];if(s&&s.src)advance()});
+ const play=()=>{const s=slides[cur];if(s&&s.src&&visible){const p=hv.play();if(p)p.catch(()=>{})}};
  slides.forEach(s=>{const el=document.createElement('div');el.className='slide';
-  if(s.src){const ph0=document.createElement('div');ph0.className='ph';ph0.style.background=grad(28);el.appendChild(ph0);const v=document.createElement('video');v.style.opacity=0;v.addEventListener('playing',()=>{v.style.opacity=1});v.addEventListener('ended',()=>{if(slides[cur]===s)advance()});v.setAttribute('muted','');v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.src=s.src;v.muted=true;v.loop=slides.length<2;v.playsInline=true;v.preload='none';el.appendChild(v);s.vid=v}
-  else{const ph=document.createElement('div');ph.className='ph';ph.style.background=bg(s.g.thumb,s.g.hue);el.appendChild(ph)}
-  if(s.vid&&s.g){const ph1=el.querySelector('.ph');ph1.style.background=bg(s.g.thumb,s.g.hue);s.off=0}
+  const ph=document.createElement('div');ph.className='ph';ph.style.background=s.g?bg(s.g.thumb,s.g.hue):grad(28);el.appendChild(ph);
   box.appendChild(el);s.el=el});
  function show(i){
-  slides.forEach((s,k)=>{s.el.classList.toggle('on',k===i);if(s.vid&&k!==i)s.vid.pause()});
+  slides.forEach((s,k)=>s.el.classList.toggle('on',k===i));
   cur=i;const s=slides[i];
-  {const nx=slides[(i+1)%slides.length];if(nx&&nx.vid&&nx!==s)nx.vid.preload='metadata'}
-  if(s.vid){s.vid.preload='auto';s.vid.currentTime=s.off||0;s.vid.play().catch(()=>{})}
-  
-  clearTimeout(timer);if(slides.length>1)timer=setTimeout(advance,s.vid?20000:s.d)}
+  if(s.src){hv.style.opacity=0;s.el.appendChild(hv);const abs=new URL(s.src,location.href).href;if(hv.src!==abs){hv.src=s.src}else{try{hv.currentTime=0}catch(e){}}play()}
+  else{hv.pause();hv.remove()}
+  clearTimeout(timer);if(slides.length>1)timer=setTimeout(advance,s.src?20000:s.d)}
  show(0);
- ['touchstart','pointerdown','scroll'].forEach(ev=>addEventListener(ev,()=>{const s=slides[cur];if(s&&s.vid&&s.vid.paused&&visible)s.vid.play().catch(()=>{})},{passive:true,once:ev!=='scroll'}));
- new IntersectionObserver(es=>es.forEach(e=>{visible=e.isIntersecting;const s=slides[cur];if(s&&s.vid)visible?s.vid.play().catch(()=>{}):s.vid.pause()})).observe($('#hero'));
+ ['touchstart','pointerdown','click','scroll'].forEach(ev=>addEventListener(ev,()=>{if(hv.paused)play()},{passive:true}));
+ new IntersectionObserver(es=>es.forEach(e=>{visible=e.isIntersecting;if(visible)play();else hv.pause()})).observe($('#hero'));
 })();
 
 /* ===== mosaico: righe "giustificate" tutte alla stessa altezza. [rapporto,'s'] = due riquadri impilati ===== */
