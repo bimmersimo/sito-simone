@@ -495,7 +495,7 @@ html{overscroll-behavior-x:none}
     <div class="crow em"><span class="k">Email</span><a id="mailLink" href="mailto:info@simonebenetazzo.com">info@simonebenetazzo.com</a><button class="btn" id="copyMail" type="button">Copy</button></div>
     <div class="crow"><span class="k">Phone</span><a id="phoneLink" href="tel:+393471387105">+39 347 138 71 05</a></div>
     <div class="crow"><span class="k">Instagram</span><a id="igLink" href="https://www.instagram.com/benetazzo.simone/" target="_blank" rel="noopener">@benetazzo.simone</a></div>
-    <div class="crow"><span class="k">Vimeo</span><a id="vmLink" href="https://vimeo.com/simonebenetazzo" target="_blank" rel="noopener">simonebenetazzo</a></div>
+    
   </div>
   <div class="cbar mono"><span>&copy; 2026 Simone Benetazzo</span><a href="#top" id="toTop">Back to top &uarr;</a></div>
 </footer>
@@ -736,7 +736,7 @@ route();
 
  if(T.email){const a=$('#mailLink');a.href='mailto:'+T.email;a.textContent=T.email}
  if(T.phone){const a=$('#phoneLink');a.textContent=T.phone;a.href='tel:'+T.phone.replace(/[^\d+]/g,'')}
- if(T.instagram)$('#igLink').href=T.instagram;if(T.vimeo_profile)$('#vmLink').href=T.vimeo_profile;
+ if(T.instagram)$('#igLink').href=T.instagram;
  if(S.services&&S.services.length&&$('#svc')){const u=$('#svc');u.innerHTML='';S.services.forEach((x,i)=>{const li=document.createElement('li');li.innerHTML='<b></b><span></span><em></em>';li.children[0].textContent=String(i+1).padStart(2,'0');li.children[1].textContent=x.t;li.children[2].textContent=x.d;u.appendChild(li)})}
 })();
 
