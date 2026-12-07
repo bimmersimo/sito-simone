@@ -348,6 +348,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!empty($_POST['about_reset_' . $k])) $new = '';
             [$path, $e] = do_upload('about_up_' . $k, 'image', 'about-' . $k);
             if ($e) $errs[] = 'Foto ' . $k . ': ' . $e; elseif ($path) $new = $path;
+            /* mappa di profondità per l'effetto 3D (calcolata nel browser): PNG in base64 */
+            $dk = 'about_depth' . $k; $oldD = (string)($S['texts'][$dk] ?? ''); $newD = null;
+            $dv = (string)($_POST['about_depth_' . $k] ?? '');
+            if ($dv !== '' && preg_match('#^data:image/png;base64,([A-Za-z0-9+/=]+)$#', $dv, $dm) && strlen($dv) < 4 * 1024 * 1024) {
+                $raw = base64_decode($dm[1], true);
+                if ($raw !== false && substr($raw, 0, 8) === "\x89PNG\r\n\x1a\n") { $dest = 'uploads/about-depth-' . $k . '-' . bin2hex(random_bytes(3)) . '.png'; if (file_put_contents($ROOT . '/' . $dest, $raw) !== false) $newD = $dest; }
+            }
+            if ($newD === null && ($new !== null || !empty($_POST['about_nodepth_' . $k]))) $newD = '';   /* foto cambiata senza profondità, o effetto tolto */
+            if ($newD !== null) {
+                if ($oldD !== '' && $oldD !== $newD && own_upload($oldD) && is_file($ROOT . '/' . $oldD)) @unlink($ROOT . '/' . $oldD);
+                $S['texts'][$dk] = $newD; $n++;
+            }
             if ($new === null) continue;
             if ($old !== '' && $old !== $new && own_upload($old) && !preg_match('#^uploads/about-[123]\.jpg$#', $old) && is_file($ROOT . '/' . $old)) @unlink($ROOT . '/' . $old);
             $S['texts'][$key] = $new; $n++;
@@ -632,9 +644,28 @@ addEventListener("keydown",function(e){if(e.key==="Escape")dlg.style.display="no
     echo '<h2>Foto About</h2><p class="hint">Le tre foto della sezione About: la 1 è quella grande a sinistra, la 2 e la 3 sono le due a destra. Scegli una nuova foto e premi "Salva foto". Le foto pesanti vengono ridotte da sole.</p><form method="post" enctype="multipart/form-data">' . $tok . '<input type="hidden" name="action" value="about_photos"><div class="ph">';
     for ($k = 1; $k <= 3; $k++) {
         $cur = (string)($T['about_img' . $k] ?? ''); $src = $cur !== '' ? $cur : 'uploads/about-' . $k . '.jpg';
-        echo '<div><img src="' . (preg_match('#^uploads/#', $src) ? '../' : '') . h($src) . '" alt="" style="height:160px"><div style="padding:8px"><b style="font-size:13px">Foto ' . $k . ($k === 1 ? ' (grande)' : '') . '</b><label style="margin:6px 0 4px">Sostituisci<input type="file" name="about_up_' . $k . '" accept="image/jpeg,image/png,image/webp"></label>' . ($cur !== '' ? '<label style="display:flex;align-items:center;margin:0;font-size:12.5px"><input type="checkbox" name="about_reset_' . $k . '" value="1">rimetti la foto originale</label>' : '') . '</div></div>';
+        echo '<div><img src="' . (preg_match('#^uploads/#', $src) ? '../' : '') . h($src) . '" alt="" style="height:160px"><div style="padding:8px"><b style="font-size:13px">Foto ' . $k . ($k === 1 ? ' (grande)' : '') . '</b><label style="margin:6px 0 4px">Sostituisci<input type="file" name="about_up_' . $k . '" accept="image/jpeg,image/png,image/webp"></label>' . ($cur !== '' ? '<label style="display:flex;align-items:center;margin:0;font-size:12.5px"><input type="checkbox" name="about_reset_' . $k . '" value="1">rimetti la foto originale</label>' : '') . '<input type="hidden" name="about_depth_' . $k . '" id="ad' . $k . '"><div style="margin-top:8px;font-size:12.5px;color:var(--mut)">Effetto 3D: <b id="as' . $k . '">' . (!empty($T['about_depth' . $k]) ? 'attivo' : 'non attivo') . '</b></div><p style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 0"><button type="button" style="padding:5px 9px;font-size:12px" onclick="d3cur(' . $k . ',\'' . h((preg_match('#^uploads/#', $src) ? '../' : '') . $src) . '\')">Crea effetto 3D</button></p>' . (!empty($T['about_depth' . $k]) ? '<label style="display:flex;align-items:center;margin:6px 0 0;font-size:12.5px"><input type="checkbox" name="about_nodepth_' . $k . '" value="1">togli effetto 3D</label>' : '') . '</div></div>';
     }
-    echo '</div><p style="margin-top:12px"><button class="primary">Salva foto</button></p></form>';
+    echo '</div><p class="hint" style="margin-top:10px">Effetto 3D: quando scegli una nuova foto il gestionale calcola da solo la profondità (la prima volta scarica un modello di circa 30 MB, poi è veloce). Per una foto già caricata premi "Crea effetto 3D". Poi premi "Salva foto".</p><p style="margin-top:12px"><button class="primary" id="abSave">Salva foto</button></p></form>
+    <script>
+    var D3P=null,D3M=null,d3busy=0;
+    function d3state(k,t){var e=document.getElementById("as"+k);if(e)e.textContent=t}
+    function d3btn(){var b=document.getElementById("abSave");if(b){b.disabled=d3busy>0;b.textContent=d3busy>0?"Calcolo effetto 3D…":"Salva foto"}}
+    function d3load(u){return new Promise(function(ok,ko){var i=new Image();i.onload=function(){ok(i)};i.onerror=ko;i.src=u})}
+    async function d3make(k,url){d3busy++;d3btn();d3state(k,"calcolo in corso…");
+      try{
+        if(!D3P){d3state(k,"scarico il modello (solo la prima volta)…");D3M=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js");D3P=await D3M.pipeline("depth-estimation","onnx-community/depth-anything-v2-small");d3state(k,"calcolo in corso…")}
+        var im=await d3load(url),s=Math.min(1,1024/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement("canvas");
+        c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+        var out=await D3P(D3M.RawImage.fromCanvas(c));out=Array.isArray(out)?out[0]:out;var dc=out.depth.toCanvas();
+        var o=document.createElement("canvas"),q=Math.min(1,640/Math.max(dc.width,dc.height));o.width=Math.round(dc.width*q);o.height=Math.round(dc.height*q);
+        var x=o.getContext("2d");x.filter="blur(1.5px)";x.drawImage(dc,0,0,o.width,o.height);
+        document.getElementById("ad"+k).value=o.toDataURL("image/png");d3state(k,"pronto: premi Salva foto");
+      }catch(e){console.error(e);d3state(k,"non riuscito ("+(e&&e.message?e.message:e)+")")}
+      d3busy--;d3btn()}
+    function d3cur(k,u){d3make(k,u)}
+    [1,2,3].forEach(function(k){var f=document.querySelector("input[name=about_up_"+k+"]");if(f)f.addEventListener("change",function(){if(f.files&&f.files[0]){document.getElementById("ad"+k).value="";d3make(k,URL.createObjectURL(f.files[0]))}})});
+    </script>';
     echo '<form method="post">' . $tok . '<input type="hidden" name="action" value="save_texts">
     <h2>About</h2>' . $f('about_title', 'Titolo') . $f('about_p1', 'Paragrafo 1', true) . $f('about_p2', 'Paragrafo 2', true) . $f('clients_label', 'Frase sopra i clienti') . $f('clients', 'Elenco clienti', true) . '
     <h2>Light Tech</h2>' . $f('light_title', 'Titolo') . $f('light_p1', 'Paragrafo 1', true) . $f('light_p2', 'Paragrafo 2', true) . '<div id="sv">';

@@ -229,6 +229,7 @@ html.has-cur,html.has-cur *{cursor:none!important}
 .abp{margin:0;overflow:hidden;background:#111;position:relative}
 .abp img{display:block;width:100%;height:100%;object-fit:cover;transform:translateY(var(--py,0)) scale(1.14);transition:transform 1.6s var(--ease),filter .6s}
 .abp.in img{transform:translateY(var(--py,0)) scale(1.06)}
+.abp canvas.d3{position:absolute;inset:0;width:100%;height:100%;display:block;transform:translateY(var(--py,0)) scale(1.14);transition:transform 1.6s var(--ease),filter .6s}.abp.in canvas.d3{transform:translateY(var(--py,0)) scale(1.06)}.abp:hover canvas.d3{filter:brightness(1.08)}.abp.d3on img{visibility:hidden}
 .abp:hover img{filter:brightness(1.08)}
 .abstate{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gap);margin-top:clamp(36px,7vh,80px)}
 .abstate p:first-child{grid-column:1/11;font-size:clamp(25px,3.6vw,60px);line-height:1.12;letter-spacing:-.02em;font-weight:600;color:var(--fg)}
@@ -746,6 +747,45 @@ route();
  addEventListener('keydown',e=>{if(e.key==='Escape'&&idx.classList.contains('open'))close()});
  addEventListener('scroll',vis,{passive:true});addEventListener('hashchange',vis);addEventListener('resize',vis);vis()})();
 
+/* ===== About: foto "3D" stereoscopiche =====
+   Foto + mappa di profondità (chiaro = vicino). I piani si spostano in modo diverso con un'oscillazione lenta
+   destra/sinistra (come una wigglegram) e seguono un po' il mouse. Senza WebGL resta la foto normale. */
+window.about3d=function(img,depthUrl){
+ const fig=img.parentElement;const cv=document.createElement('canvas');cv.className='d3';
+ const gl=cv.getContext('webgl',{premultipliedAlpha:false,antialias:false});if(!gl)return;
+ const red=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);return o};
+ const pr=gl.createProgram();
+ gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0,1);}'));
+ gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,'precision mediump float;varying vec2 v;uniform sampler2D im,dp;uniform vec2 sc,or,off;'+
+  'vec2 m(vec2 q){return or+q*sc;}'+
+  'void main(){vec2 u=m(v);float d=texture2D(dp,u).r;'+
+  'vec2 w=u;for(int i=0;i<4;i++){float dd=texture2D(dp,clamp(w,0.,1.)).r;w=u+off*(dd-.45);}'+
+  'gl_FragColor=vec4(texture2D(im,clamp(w,0.,1.)).rgb,1.);}'));
+ gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return;gl.useProgram(pr);
+ const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+ const pl=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(pl);gl.vertexAttribPointer(pl,2,gl.FLOAT,false,0,0);
+ const U=n=>gl.getUniformLocation(pr,n);
+ const tex=(unit,el)=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,el);[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(k=>gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE));
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)};
+ const ld=src=>new Promise((ok,ko)=>{const i=new Image();i.decoding='async';i.onload=()=>ok(i);i.onerror=ko;i.src=src});
+ let iw=1,ih=1,vis=false,mx=0,my=0,tx=0,ty=0,raf=0;const t0=performance.now();
+ function size(){const r=cv.getBoundingClientRect(),k=Math.min(1.5,devicePixelRatio||1);cv.width=Math.max(2,Math.round(r.width*k));cv.height=Math.max(2,Math.round(r.height*k));gl.viewport(0,0,cv.width,cv.height);
+  const ca=cv.width/cv.height,ia=iw/ih;let sx=1,sy=1;if(ia>ca)sx=ca/ia;else sy=ia/ca;
+  const op=(getComputedStyle(img).objectPosition||'50% 50%').split(' ').map(x=>parseFloat(x)/100);const px=isNaN(op[0])?.5:op[0],py=isNaN(op[1])?.5:op[1];
+  gl.uniform2f(U('sc'),sx,sy);gl.uniform2f(U('or'),(1-sx)*px,(1-sy)*(1-py))}
+ function draw(){raf=0;const t=(performance.now()-t0)/1000;tx+=(mx-tx)*.06;ty+=(my-ty)*.06;
+  const w=red?0:Math.sin(t*2*Math.PI/2.8);const a=.022;gl.uniform2f(U('off'),w*a+tx*.016,ty*.01);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  if(vis&&!red)raf=requestAnimationFrame(draw)}
+ Promise.all([ld(img.currentSrc||img.src),ld(depthUrl)]).then(([a,d])=>{iw=a.naturalWidth;ih=a.naturalHeight;tex(0,a);tex(1,d);gl.uniform1i(U('im'),0);gl.uniform1i(U('dp'),1);
+  fig.insertBefore(cv,img.nextSibling);size();draw();fig.classList.add('d3on');
+  new ResizeObserver(()=>{size();if(!raf)draw()}).observe(cv);
+  new IntersectionObserver(es=>es.forEach(e=>{vis=e.isIntersecting;if(vis&&!raf)draw()})).observe(fig);
+  fig.addEventListener('pointermove',e=>{const r=fig.getBoundingClientRect();mx=((e.clientX-r.left)/r.width-.5)*2;my=((e.clientY-r.top)/r.height-.5)*2});
+  fig.addEventListener('pointerleave',()=>{mx=my=0})}).catch(()=>{});
+};
+
 /* ===== testi dal gestionale ===== */
 (function(){const S=window.SITE;if(!S)return;
  const T=S.texts||{};document.querySelectorAll('[data-k]').forEach(e=>{if(T[e.dataset.k])e.textContent=T[e.dataset.k]});
@@ -758,6 +798,7 @@ route();
  if(T.instagram)$('#igLink').href=T.instagram;
  /* foto About dal gestionale: about_img1..3 (se vuoti restano uploads/about-1..3.jpg) */
  {const ims=document.querySelectorAll('.abp img');[1,2,3].forEach((n,i)=>{const v=T['about_img'+n];if(v&&ims[i]&&/^(uploads\/|https?:\/\/)/.test(v))ims[i].src=v})}
+ {const ims=document.querySelectorAll('.abp img');[1,2,3].forEach((n,i)=>{const d=T['about_depth'+n];if(d&&ims[i]&&/^uploads\//.test(d)&&window.about3d)window.about3d(ims[i],d)})}
  if(S.services&&S.services.length&&$('#svc')){const u=$('#svc');u.innerHTML='';S.services.forEach((x,i)=>{const li=document.createElement('li');li.innerHTML='<b></b><span></span><em></em>';li.children[0].textContent=String(i+1).padStart(2,'0');li.children[1].textContent=x.t;li.children[2].textContent=x.d;u.appendChild(li)})}
 })();
 
@@ -874,7 +915,7 @@ route();
 
 /* ===== About: leggero parallax sulle foto ===== */
 (()=>{const imgs=[...document.querySelectorAll('.abp img')];if(!imgs.length||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
- let t=0;const f=()=>{t=0;imgs.forEach((im,i)=>{const r=im.parentElement.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;const d=((r.top+r.height/2)-innerHeight/2)/innerHeight;im.style.setProperty('--py',(d*-(3+i*1.6)).toFixed(2)+'%')})};
+ let t=0;const f=()=>{t=0;imgs.forEach((im,i)=>{const r=im.parentElement.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;const d=((r.top+r.height/2)-innerHeight/2)/innerHeight;im.parentElement.style.setProperty('--py',(d*-(3+i*1.6)).toFixed(2)+'%')})};
  addEventListener('scroll',()=>{if(!t)t=requestAnimationFrame(f)},{passive:true});f()})();
 
 /* ===== sfondo a gradiente: deriva lenta + reagisce al mouse ===== */
