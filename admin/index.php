@@ -267,14 +267,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errs = [];
         $file = $old['file'] ?? '';  $video = $old['video'] ?? ''; $thumb = $old['thumb'] ?? '';
         foreach ([['file', 'video', 'file_pick', 'file_up'], ['video', 'video', 'video_pick', 'video_up'], ['thumb', 'image', 'thumb_pick', 'thumb_url']] as [$k, $kind, $pick, $up]) {
-            $cur = $$k;
+            $cur = $$k; $newUp = '';
             if (!empty($_POST['clear_' . $k])) $cur = '';
             if ($k !== 'thumb' || !empty($_FILES['thumb_up']['name'])) {
                 [$path, $e] = do_upload($k === 'thumb' ? 'thumb_up' : $up, $kind, $newId . '-' . $k);
-                if ($e) $errs[] = $e; elseif ($path) $cur = $path;
+                if ($e) $errs[] = $e; elseif ($path) $newUp = $path;
             }
             if (!empty($_POST[$pick]) && own_upload('uploads/' . basename((string)$_POST[$pick])) && is_file($UP_DIR . '/' . basename((string)$_POST[$pick]))) $cur = 'uploads/' . basename((string)$_POST[$pick]);
             if ($k === 'thumb' && !empty($_POST['thumb_url'])) $cur = safe_url((string)$_POST['thumb_url']) ?: $cur;
+            if ($newUp !== '') $cur = $newUp;          /* il file appena caricato vince sempre sul menu (che è preselezionato sul file attuale) */
             $$k = $cur;
         }
         $crew = [];
